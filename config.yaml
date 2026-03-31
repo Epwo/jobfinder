@@ -1,0 +1,82 @@
+settings:
+  # Daily check time (24h format, local time)
+  check_time: "08:00"
+  # Jobs must contain at least one of these keywords in their location field
+  location_keywords:
+    - paris
+    - île-de-france
+    - ile-de-france
+    - remote
+    - france
+    - hybrid
+
+companies:
+  # --- Lever-based ATS ---
+  # Verify slug: https://api.lever.co/v0/postings/{slug}?mode=json
+  - name: Mistral AI
+    type: lever
+    slug: mistral
+
+  - name: BlaBlaCar
+    type: lever
+    slug: blablacar
+
+  - name: Alan
+    type: lever
+    slug: alan
+
+  - name: Qonto
+    type: lever
+    slug: qonto
+
+  - name: Ledger
+    type: lever
+    slug: ledger
+
+  - name: Swile
+    type: lever
+    slug: swile
+
+  - name: Malt
+    type: lever
+    slug: malt
+
+  # --- Greenhouse-based ATS ---
+  # Verify slug: https://boards-api.greenhouse.io/v1/boards/{slug}/jobs
+  - name: Doctolib
+    type: greenhouse
+    slug: doctolib
+
+  - name: Dataiku
+    type: greenhouse
+    slug: dataiku
+
+  - name: Back Market
+    type: greenhouse
+    slug: backmarket
+
+  - name: Pennylane
+    type: greenhouse
+    slug: pennylane
+
+  - name: Contentsquare
+    type: greenhouse
+    slug: contentsquare
+
+  - name: Spendesk
+    type: greenhouse
+    slug: spendesk
+
+  - name: Vestiaire Collective
+    type: greenhouse
+    slug: vestiairecollective
+
+  # --- Custom HTML scraping (fallback) ---
+  # Uncomment and configure if a company doesn't use Lever/Greenhouse
+  # - name: Example Company
+  #   type: html
+  #   url: https://company.com/careers
+  #   job_selector: ".job-listing"        # CSS selector for each job row
+  #   title_selector: ".job-title"        # within each row
+  #   link_selector: "a"                  # within each row (href)
+  #   location_selector: ".job-location"  # within each row (optional)

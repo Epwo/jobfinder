@@ -1,6 +1,7 @@
 import logging
 
 import requests
+from bs4 import BeautifulSoup
 
 from .base import BaseScraper, Job
 
@@ -24,6 +25,9 @@ class GreenhouseScraper(BaseScraper):
             if job.get("departments"):
                 department = job["departments"][0].get("name")
 
+            html = job.get("content", "")
+            description = BeautifulSoup(html, "html.parser").get_text(" ") if html else ""
+
             jobs.append(
                 Job(
                     id=f"greenhouse_{slug}_{job['id']}",
@@ -32,6 +36,7 @@ class GreenhouseScraper(BaseScraper):
                     location=location,
                     url=job["absolute_url"],
                     department=department,
+                    description=description,
                 )
             )
 

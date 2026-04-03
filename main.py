@@ -18,11 +18,13 @@ import yaml
 from dotenv import load_dotenv
 
 from src.scrapers.base import Job
+from src.scrapers.ashby import AshbyScraper
 from src.scrapers.greenhouse import GreenhouseScraper
 from src.scrapers.html import HTMLScraper
 from src.scrapers.lever import LeverScraper
 from src.storage import get_new_jobs, init_db, save_jobs
 from src.notifier import send_email_digest
+from src.filters import is_matching
 
 load_dotenv()
 
@@ -36,6 +38,7 @@ log = logging.getLogger(__name__)
 SCRAPER_MAP = {
     "lever": LeverScraper,
     "greenhouse": GreenhouseScraper,
+    "ashby": AshbyScraper,
     "html": HTMLScraper,
 }
 
@@ -75,13 +78,17 @@ def run():
             scraper = scraper_cls(company)
             jobs = scraper.fetch_jobs()
 
-            filtered = [j for j in jobs if matches_location(j, location_keywords)]
-            log.info("  → %d/%d jobs match location filter", len(filtered), len(jobs))
+            location_ok = [j for j in jobs if matches_location(j, location_keywords)]
+            relevant = [j for j in location_ok if is_matching(j)]
+            log.info(
+                "  → %d/%d match location, %d/%d match role+seniority filter",
+                len(location_ok), len(jobs), len(relevant), len(location_ok),
+            )
 
-            new_jobs = get_new_jobs(filtered)
+            new_jobs = get_new_jobs(relevant)
             log.info("  → %d new jobs", len(new_jobs))
 
-            save_jobs(filtered)
+            save_jobs(relevant)
             all_new_jobs.extend(new_jobs)
 
         except Exception as exc:

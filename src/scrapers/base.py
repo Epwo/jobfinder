@@ -10,6 +10,7 @@ class Job:
     location: str
     url: str
     department: Optional[str] = None
+    description: Optional[str] = None  # plain text, used for experience filtering
 
 
 class BaseScraper:

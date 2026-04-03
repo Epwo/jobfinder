@@ -12,7 +12,7 @@ settings:
 
 companies:
   # --- Lever-based ATS ---
-  # Verify slug: https://api.lever.co/v0/postings/{slug}?mode=json
+  # Public API: https://api.lever.co/v0/postings/{slug}?mode=json
   - name: Mistral AI
     type: lever
     slug: mistral
@@ -21,8 +21,10 @@ companies:
     type: lever
     slug: blablacar
 
+  # --- Ashby-based ATS ---
+  # Public API: https://api.ashbyhq.com/posting-api/job-board/{slug}
   - name: Alan
-    type: lever
+    type: ashby
     slug: alan
 
   - name: Qonto
@@ -41,8 +43,28 @@ companies:
     type: lever
     slug: malt
 
+  - name: Back Market
+    type: ashby
+    slug: backmarket
+
+  - name: Pennylane
+    type: lever
+    slug: pennylane
+
+  - name: Contentsquare
+    type: lever
+    slug: contentsquare
+
+  - name: Spendesk
+    type: lever
+    slug: spendesk
+
+  - name: Vestiaire Collective
+    type: lever
+    slug: vestiairecollective
+
   # --- Greenhouse-based ATS ---
-  # Verify slug: https://boards-api.greenhouse.io/v1/boards/{slug}/jobs
+  # Public API: https://boards-api.greenhouse.io/v1/boards/{slug}/jobs
   - name: Doctolib
     type: greenhouse
     slug: doctolib
@@ -50,26 +72,6 @@ companies:
   - name: Dataiku
     type: greenhouse
     slug: dataiku
-
-  - name: Back Market
-    type: greenhouse
-    slug: backmarket
-
-  - name: Pennylane
-    type: greenhouse
-    slug: pennylane
-
-  - name: Contentsquare
-    type: greenhouse
-    slug: contentsquare
-
-  - name: Spendesk
-    type: greenhouse
-    slug: spendesk
-
-  - name: Vestiaire Collective
-    type: greenhouse
-    slug: vestiairecollective
 
   # --- Custom HTML scraping (fallback) ---
   # Uncomment and configure if a company doesn't use Lever/Greenhouse

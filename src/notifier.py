@@ -1,93 +1,79 @@
 import logging
 import os
-import smtplib
 from collections import defaultdict
 from datetime import date
-from email.mime.multipart import MIMEMultipart
-from email.mime.text import MIMEText
+
+import requests
 
 from .scrapers.base import Job
 
 log = logging.getLogger(__name__)
 
-
-def send_email_digest(new_jobs: list[Job]):
-    smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com")
-    smtp_port = int(os.getenv("SMTP_PORT", "587"))
-    smtp_user = os.getenv("SMTP_USER")
-    smtp_password = os.getenv("SMTP_PASSWORD")
-    email_to = os.getenv("EMAIL_TO")
-
-    if not all([smtp_user, smtp_password, email_to]):
-        raise ValueError(
-            "Missing email config. Set SMTP_USER, SMTP_PASSWORD, EMAIL_TO in your .env file."
-        )
-
-    subject = f"JobFinder — {len(new_jobs)} new job{'s' if len(new_jobs) > 1 else ''} • {date.today():%d %b %Y}"
-
-    msg = MIMEMultipart("alternative")
-    msg["Subject"] = subject
-    msg["From"] = smtp_user
-    msg["To"] = email_to
-    msg.attach(MIMEText(_build_html(new_jobs), "html"))
-    msg.attach(MIMEText(_build_text(new_jobs), "plain"))
-
-    with smtplib.SMTP(smtp_host, smtp_port) as server:
-        server.starttls()
-        server.login(smtp_user, smtp_password)
-        server.sendmail(smtp_user, email_to, msg.as_string())
-
-    log.info("Email digest sent to %s", email_to)
+# Discord embed colour (blurple-ish blue)
+EMBED_COLOR = 0x5865F2
+# Discord limits: 25 fields per embed, 1024 chars per field value
+MAX_FIELDS = 25
+MAX_FIELD_VALUE = 1024
 
 
-def _build_html(jobs: list[Job]) -> str:
-    by_company: dict[str, list[Job]] = defaultdict(list)
-    for job in jobs:
-        by_company[job.company].append(job)
+def send_discord_digest(new_jobs: list[Job]):
+    webhook_url = os.getenv("DISCORD_WEBHOOK_URL")
+    if not webhook_url:
+        raise ValueError("DISCORD_WEBHOOK_URL is not set in your .env file.")
 
-    sections = []
-    for company, company_jobs in sorted(by_company.items()):
-        rows = ""
-        for j in company_jobs:
-            dept = f"<span style='color:#6b7280'> · {j.department}</span>" if j.department else ""
-            loc = f"<span style='color:#9ca3af; font-size:13px'> — {j.location}</span>" if j.location else ""
-            rows += f"""
-            <tr>
-              <td style='padding:8px 0; border-bottom:1px solid #f3f4f6'>
-                <a href='{j.url}' style='color:#2563eb; font-weight:500; text-decoration:none'>{j.title}</a>
-                {dept}{loc}
-              </td>
-            </tr>"""
-
-        sections.append(f"""
-        <h2 style='font-size:16px; color:#111827; margin:24px 0 8px'>{company}</h2>
-        <table style='width:100%; border-collapse:collapse'>{rows}</table>""")
-
-    body = "\n".join(sections)
     today = date.today().strftime("%d %b %Y")
-    return f"""
-    <html>
-    <body style='font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-                 max-width:620px; margin:auto; padding:24px; color:#374151'>
-      <h1 style='font-size:22px; margin-bottom:4px'>New job postings</h1>
-      <p style='color:#6b7280; margin-top:0'>{today} · {len(jobs)} new listing{'s' if len(jobs) > 1 else ''}</p>
-      {body}
-      <p style='color:#d1d5db; font-size:12px; margin-top:40px'>Sent by JobFinder</p>
-    </body>
-    </html>"""
+    n = len(new_jobs)
+    embeds = _build_embeds(new_jobs, today)
+
+    # Discord allows up to 10 embeds per message; split if needed
+    for chunk in _chunks(embeds, 10):
+        payload = {"embeds": chunk}
+        # Only add the top-level content on the first message
+        if chunk is embeds[:len(chunk)]:
+            payload["content"] = f"**JobFinder** · {n} new job{'s' if n > 1 else ''} · {today}"
+
+        resp = requests.post(webhook_url, json=payload, timeout=10)
+        resp.raise_for_status()
+
+    log.info("Discord digest sent (%d job%s)", n, "s" if n > 1 else "")
 
 
-def _build_text(jobs: list[Job]) -> str:
+def _build_embeds(jobs: list[Job], today: str) -> list[dict]:
     by_company: dict[str, list[Job]] = defaultdict(list)
     for job in jobs:
         by_company[job.company].append(job)
 
-    lines = [f"New job postings — {date.today():%d %b %Y}", "=" * 40, ""]
+    fields = []
     for company, company_jobs in sorted(by_company.items()):
-        lines.append(f"## {company}")
+        lines = []
         for j in company_jobs:
-            dept = f" [{j.department}]" if j.department else ""
-            lines.append(f"  • {j.title}{dept} ({j.location})")
-            lines.append(f"    {j.url}")
-        lines.append("")
-    return "\n".join(lines)
+            dept = f" · {j.department}" if j.department else ""
+            loc = f" `{j.location}`" if j.location else ""
+            line = f"[{j.title}]({j.url}){dept}{loc}"
+            lines.append(line)
+
+        # Truncate field value if it exceeds Discord's limit
+        value = "\n".join(f"• {l}" for l in lines)
+        if len(value) > MAX_FIELD_VALUE:
+            value = value[: MAX_FIELD_VALUE - 3] + "..."
+
+        fields.append({"name": company, "value": value, "inline": False})
+
+    # Split into embeds of MAX_FIELDS fields each
+    embeds = []
+    for i, field_chunk in enumerate(_chunks(fields, MAX_FIELDS)):
+        embed = {
+            "color": EMBED_COLOR,
+            "fields": field_chunk,
+        }
+        if i == 0:
+            embed["title"] = "New job postings"
+            embed["footer"] = {"text": "JobFinder"}
+        embeds.append(embed)
+
+    return embeds
+
+
+def _chunks(lst: list, n: int):
+    for i in range(0, len(lst), n):
+        yield lst[i : i + n]

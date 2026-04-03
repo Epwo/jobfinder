@@ -23,7 +23,7 @@ from src.scrapers.greenhouse import GreenhouseScraper
 from src.scrapers.html import HTMLScraper
 from src.scrapers.lever import LeverScraper
 from src.storage import get_new_jobs, init_db, save_jobs
-from src.notifier import send_email_digest
+from src.notifier import send_discord_digest
 from src.filters import is_matching
 
 load_dotenv()
@@ -98,12 +98,12 @@ def run():
 
     if all_new_jobs:
         try:
-            send_email_digest(all_new_jobs)
+            send_discord_digest(all_new_jobs)
         except Exception as exc:
-            log.error("Failed to send email: %s", exc)
+            log.error("Failed to send Discord message: %s", exc)
             sys.exit(1)
     else:
-        log.info("No new jobs — no email sent.")
+        log.info("No new jobs — no message sent.")
 
 
 def main():
